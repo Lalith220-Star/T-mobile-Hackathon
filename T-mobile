@@ -1,0 +1,168 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { MessageSquarePlus, Loader2, Send } from 'lucide-react';
+import { submitFeedback } from '../utils/api';
+import { toast } from 'sonner@2.0.3';
+
+export function FeedbackForm() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState({
+    sentiment: 'neutral' as 'positive' | 'neutral' | 'negative',
+    emotion: '',
+    message: '',
+    location: '',
+    category: 'general',
+    rating: 3
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      await submitFeedback({
+        sentiment: formData.sentiment,
+        emotion: formData.emotion as any,
+        message: formData.message,
+        location: formData.location,
+        category: formData.category,
+        rating: formData.rating
+      });
+
+      toast.success('Feedback submitted successfully!');
+      
+      // Reset form
+      setFormData({
+        sentiment: 'neutral',
+        emotion: '',
+        message: '',
+        location: '',
+        category: 'general',
+        rating: 3
+      });
+    } catch (error) {
+      toast.error('Failed to submit feedback. Please try again.');
+      console.error('Submission error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Card className="shadow-sm">
+      <CardHeader className="pb-4">
+        <CardTitle className="flex items-center gap-2">
+          <MessageSquarePlus className="w-5 h-5 text-pink-600" />
+          Submit Feedback
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-0">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="sentiment" className="text-sm">Sentiment</Label>
+              <Select 
+                value={formData.sentiment} 
+                onValueChange={(value) => setFormData({ ...formData, sentiment: value as any })}
+              >
+                <SelectTrigger className="mt-1.5">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="positive">😊 Positive</SelectItem>
+                  <SelectItem value="neutral">😐 Neutral</SelectItem>
+                  <SelectItem value="negative">😞 Negative</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="category" className="text-sm">Category</Label>
+              <Select 
+                value={formData.category} 
+                onValueChange={(value) => setFormData({ ...formData, category: value })}
+              >
+                <SelectTrigger className="mt-1.5">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="network">Network</SelectItem>
+                  <SelectItem value="billing">Billing</SelectItem>
+                  <SelectItem value="support">Support</SelectItem>
+                  <SelectItem value="general">General</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="location" className="text-sm">Location</Label>
+            <Select 
+              value={formData.location} 
+              onValueChange={(value) => setFormData({ ...formData, location: value })}
+            >
+              <SelectTrigger className="mt-1.5">
+                <SelectValue placeholder="Select location" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="New York, NY">New York, NY</SelectItem>
+                <SelectItem value="Los Angeles, CA">Los Angeles, CA</SelectItem>
+                <SelectItem value="Chicago, IL">Chicago, IL</SelectItem>
+                <SelectItem value="Houston, TX">Houston, TX</SelectItem>
+                <SelectItem value="Phoenix, AZ">Phoenix, AZ</SelectItem>
+                <SelectItem value="Seattle, WA">Seattle, WA</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="rating" className="text-sm">Rating</Label>
+            <div className="flex gap-1 mt-1.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, rating: star })}
+                  className={`text-xl ${star <= formData.rating ? 'text-yellow-500' : 'text-gray-300'} transition-colors`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="message" className="text-sm">Message</Label>
+            <Textarea
+              id="message"
+              value={formData.message}
+              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+              placeholder="Share your experience..."
+              rows={4}
+              className="mt-1.5 resize-none"
+              required
+            />
+          </div>
+
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 mr-2" />
+                Submit Feedback
+              </>
+            )}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
